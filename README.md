@@ -123,17 +123,3 @@ aws s3 rm s3://student-feedback-data-<ACCOUNT> --recursive
 # Delete the whole stack
 aws cloudformation delete-stack --stack-name student-feedback-stack
 ```
-
----
-
-## Key Teaching Points
-
-| Concept | Where it appears |
-|---|---|
-| Security Groups | RDS only accepts traffic from EC2's SG |
-| IAM Roles | EC2 writes to S3 without any API keys |
-| CloudFormation | All infra defined as code, deleteable in one command |
-| Resource Groups | Tag-based view of all project resources |
-| Connection Pooling | `mysql2` pool in `db.js` |
-| IaC | Outputs auto-populate the config values |
-| Data Lake pattern | S3 + Athena — query without a running DB |

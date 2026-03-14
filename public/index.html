@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Feedback — AWS Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #161920;
+      --surface2:  #1e2230;
+      --border:    #2a2f3d;
+      --accent:    #f0a500;
+      --accent2:   #3ecfb2;
+      --accent3:   #e05c5c;
+      --text:      #e8eaf0;
+      --muted:     #7a7f96;
+      --success:   #3ecfb2;
+      --error:     #e05c5c;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Lora', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ─────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── HEADER ──────────────────────────── */
+    header {
+      padding: 48px 0 40px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 24px;
+      flex-wrap: wrap;
+    }
+    .header-left {}
+    .eyebrow {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 12px;
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 800; line-height: 1.1;
+      color: #fff;
+    }
+    h1 span { color: var(--accent); }
+    .subtitle {
+      margin-top: 10px;
+      color: var(--muted); font-size: 15px; line-height: 1.6;
+      font-style: italic;
+    }
+
+    /* ── PIPELINE BADGE ROW ──────────────── */
+    .pipeline {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 28px; margin-bottom: 0;
+    }
+    .pipe-node {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; font-weight: 500;
+      padding: 4px 10px; border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .pipe-node.active { border-color: var(--accent); color: var(--accent); }
+    .pipe-arrow { color: var(--muted); font-size: 13px; }
+
+    /* ── SECTION LABELS ──────────────────── */
+    .section-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── CARDS ───────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px; font-weight: 700;
+      margin-bottom: 6px; color: #fff;
+    }
+    .card-desc { color: var(--muted); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+
+    /* ── FORM ────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted);
+    }
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: 'Lora', serif;
+      font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(240,165,0,0.1);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    select option { background: var(--surface2); }
+
+    /* ── STAR RATING ─────────────────────── */
+    .stars-wrap { display: flex; gap: 8px; align-items: center; }
+    .star {
+      font-size: 26px; cursor: pointer;
+      color: var(--border);
+      transition: color 0.15s, transform 0.15s;
+      user-select: none;
+    }
+    .star.lit   { color: var(--accent); }
+    .star:hover { transform: scale(1.2); }
+    .rating-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--muted); margin-left: 6px;
+    }
+
+    /* ── BUTTONS ─────────────────────────── */
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 12px 26px; border-radius: 6px;
+      border: none; cursor: pointer;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary {
+      background: var(--accent); color: #0d0f14;
+    }
+    .btn-primary:hover { background: #ffc233; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(240,165,0,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      background: transparent; color: var(--accent2);
+      border: 1px solid var(--accent2);
+    }
+    .btn-secondary:hover { background: rgba(62,207,178,0.08); transform: translateY(-1px); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; align-items: center; }
+
+    /* ── TOAST / ALERTS ──────────────────── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 999;
+      padding: 14px 20px; border-radius: 8px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+      display: flex; align-items: center; gap: 10px;
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.35s cubic-bezier(.22,.68,0,1.2);
+      max-width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: #1a2e2a; border: 1px solid var(--success); color: var(--success); }
+    .toast.error   { background: #2e1a1a; border: 1px solid var(--error);   color: var(--error); }
+    .toast.info    { background: #1e2230; border: 1px solid var(--accent);  color: var(--accent); }
+
+    /* ── DATA TABLE ──────────────────────── */
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+    }
+    th {
+      text-align: left; padding: 10px 12px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      color: var(--muted); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    }
+    td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      color: var(--text); vertical-align: top; font-size: 12px;
+    }
+    tr:hover td { background: var(--surface2); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 3px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-5 { background: rgba(62,207,178,0.15); color: var(--accent2); }
+    .badge-4 { background: rgba(240,165,0,0.15);  color: var(--accent); }
+    .badge-3 { background: rgba(122,127,150,0.15); color: var(--muted); }
+    .badge-2, .badge-1 { background: rgba(224,92,92,0.15); color: var(--accent3); }
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: var(--muted);
+      font-size: 13px; font-style: italic; font-family: 'Lora', serif;
+    }
+
+    /* ── EXPORT RESULT ───────────────────── */
+    .export-result {
+      background: var(--surface2); border: 1px solid var(--accent2);
+      border-radius: 8px; padding: 18px 20px; margin-top: 16px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      display: none; line-height: 1.8;
+    }
+    .export-result.show { display: block; }
+    .export-result .kv { display: flex; gap: 12px; }
+    .export-result .k  { color: var(--muted); min-width: 90px; }
+    .export-result .v  { color: var(--accent2); word-break: break-all; }
+
+    /* ── ATHENA SECTION ──────────────────── */
+    .query-block {
+      background: var(--surface2); border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0; padding: 16px 18px; margin-bottom: 14px;
+    }
+    .query-block .qlabel {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; color: var(--accent); letter-spacing: 2px;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .query-block pre {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px; color: #c9d1e8;
+      white-space: pre-wrap; line-height: 1.7;
+    }
+    .query-block pre .kw  { color: #b48edd; }
+    .query-block pre .fn  { color: var(--accent2); }
+    .query-block pre .str { color: var(--accent); }
+
+    /* ── STEP CALLOUT ────────────────────── */
+    .steps { counter-reset: step; }
+    .step {
+      display: flex; gap: 16px; align-items: flex-start;
+      padding: 14px 0; border-bottom: 1px solid var(--border);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      counter-increment: step;
+      min-width: 28px; height: 28px;
+      background: var(--accent); color: #0d0f14;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { flex: 1; }
+    .step-content strong {
+      font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff;
+      display: block; margin-bottom: 4px;
+    }
+    .step-content p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .step-content code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      background: var(--surface2); padding: 1px 6px; border-radius: 3px;
+      color: var(--accent2);
+    }
+
+    /* ── SPINNER ─────────────────────────── */
+    .spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: currentColor;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ── HEADER ─────────────────────────────────────────── -->
+  <header>
+    <div class="header-left">
+      <div class="eyebrow">AWS Teaching Demo</div>
+      <h1>Student<br><span>Feedback</span> Portal</h1>
+      <p class="subtitle">A hands-on demo of EC2 → RDS → S3 → Athena</p>
+      <div class="pipeline">
+        <span class="pipe-node active">EC2</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-node active">RDS MySQL</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-node">S3</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-node">Athena</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── SECTION 1: SUBMIT FEEDBACK ─────────────────────── -->
+  <div class="section-label">Step 01 — Submit to RDS</div>
+
+  <div class="card">
+    <div class="card-title">Submit Course Feedback</div>
+    <div class="card-desc">
+      This form POSTs to <code style="font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--surface2);padding:2px 7px;border-radius:3px;color:var(--accent2)">/api/feedback</code>
+      on the Express server, which inserts a row into the <strong>MySQL RDS</strong> instance.
+    </div>
+
+    <div class="form-grid" id="feedbackForm">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Priya Sharma" />
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="f-email" placeholder="priya@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Course</label>
+        <select id="f-course">
+          <option value="">— Select course —</option>
+          <option>AWS Cloud Fundamentals</option>
+          <option>DevOps with Docker & Kubernetes</option>
+          <option>Full-Stack Node.js</option>
+          <option>Data Engineering on AWS</option>
+          <option>Serverless Architecture</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Rating</label>
+        <div class="stars-wrap" id="starsRow">
+          <span class="star" data-v="1">★</span>
+          <span class="star" data-v="2">★</span>
+          <span class="star" data-v="3">★</span>
+          <span class="star" data-v="4">★</span>
+          <span class="star" data-v="5">★</span>
+          <span class="rating-label" id="ratingLabel">Not rated</span>
+        </div>
+        <input type="hidden" id="f-rating" value="" />
+      </div>
+      <div class="form-group full">
+        <label>Comments</label>
+        <textarea id="f-comments" placeholder="What did you enjoy? What could be improved?"></textarea>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnSubmit" onclick="submitFeedback()">
+        <span>Save to RDS</span>
+      </button>
+      <span id="submitStatus" style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: VIEW RDS DATA ───────────────────────── -->
+  <div class="section-label">Step 02 — View RDS Data</div>
+
+  <div class="card">
+    <div class="card-title">Records in RDS</div>
+    <div class="card-desc">
+      Calls <code style="font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--surface2);padding:2px 7px;border-radius:3px;color:var(--accent2)">/api/feedback</code>
+      — a <code style="font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--surface2);padding:2px 7px;border-radius:3px;color:var(--accent2)">SELECT *</code>
+      query against MySQL. The data lives in your <strong>private subnet RDS instance</strong>.
+    </div>
+    <button class="btn btn-secondary" onclick="loadFeedback()">↻ Refresh from RDS</button>
+
+    <div class="table-wrap" style="margin-top:20px">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>Course</th><th>Rating</th><th>Comments</th><th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="6" class="empty-state">Click "Refresh from RDS" to load data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3: EXPORT TO S3 ────────────────────────── -->
+  <div class="section-label">Step 03 — Export to S3</div>
+
+  <div class="card">
+    <div class="card-title">Export RDS → S3 as CSV</div>
+    <div class="card-desc">
+      The server queries all rows from RDS, converts them to CSV using the
+      <strong>AWS SDK S3.putObject()</strong> call, and uploads to your S3 bucket.
+      The EC2 <strong>IAM Role</strong> provides S3 write access — no API keys needed.
+    </div>
+    <button class="btn btn-secondary" id="btnExport" onclick="exportData()">
+      ↑ Export to S3
+    </button>
+
+    <div class="export-result" id="exportResult">
+      <div class="kv"><span class="k">Status</span><span class="v" id="exp-status"></span></div>
+      <div class="kv"><span class="k">Rows</span>  <span class="v" id="exp-rows"></span></div>
+      <div class="kv"><span class="k">S3 URI</span><span class="v" id="exp-uri"></span></div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4: ATHENA QUERIES ──────────────────────── -->
+  <div class="section-label">Step 04 — Query with Athena</div>
+
+  <div class="card">
+    <div class="card-title">Athena SQL Queries</div>
+    <div class="card-desc">
+      Once the CSV is in S3, use these queries in the <strong>Athena Query Editor</strong>.
+      First create the table DDL (run once), then run the analytics queries.
+    </div>
+
+    <div class="query-block">
+      <div class="qlabel">① Create External Table (run once)</div>
+      <pre><span class="kw">CREATE EXTERNAL TABLE</span> feedback_data (
+  id           INT,
+  name         STRING,
+  email        STRING,
+  course       STRING,
+  rating       INT,
+  comments     STRING,
+  submitted_at STRING
+)
+<span class="kw">ROW FORMAT DELIMITED</span>
+  FIELDS TERMINATED BY <span class="str">','</span>
+<span class="kw">STORED AS TEXTFILE</span>
+<span class="kw">LOCATION</span> <span class="str">'s3://YOUR-BUCKET-NAME/data/'</span>
+<span class="kw">TBLPROPERTIES</span> (<span class="str">'skip.header.line.count'</span>=<span class="str">'1'</span>);</pre>
+    </div>
+
+    <div class="query-block">
+      <div class="qlabel">② Average Rating per Course</div>
+      <pre><span class="kw">SELECT</span>
+  course,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> responses,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(rating), 2) <span class="kw">AS</span> avg_rating
+<span class="kw">FROM</span> feedback_data
+<span class="kw">GROUP BY</span> course
+<span class="kw">ORDER BY</span> avg_rating <span class="kw">DESC</span>;</pre>
+    </div>
+
+    <div class="query-block">
+      <div class="qlabel">③ Rating Distribution</div>
+      <pre><span class="kw">SELECT</span>
+  rating,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> count,
+  <span class="fn">REPEAT</span>(<span class="str">'█'</span>, <span class="fn">COUNT</span>(*)) <span class="kw">AS</span> bar
+<span class="kw">FROM</span> feedback_data
+<span class="kw">GROUP BY</span> rating
+<span class="kw">ORDER BY</span> rating <span class="kw">DESC</span>;</pre>
+    </div>
+
+    <div class="query-block">
+      <div class="qlabel">④ Recent Submissions</div>
+      <pre><span class="kw">SELECT</span> name, course, rating, submitted_at
+<span class="kw">FROM</span>   feedback_data
+<span class="kw">ORDER BY</span> submitted_at <span class="kw">DESC</span>
+<span class="kw">LIMIT</span>  10;</pre>
+    </div>
+  </div>
+
+  <!-- ── SECTION 5: DEPLOYMENT STEPS ────────────────────── -->
+  <div class="section-label">Deployment Cheat Sheet</div>
+
+  <div class="card">
+    <div class="card-title">Manual EC2 Deployment Steps</div>
+    <div class="card-desc">Follow these steps after the CloudFormation stack is deployed.</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>SSH into EC2</strong>
+          <p><code>ssh -i your-key.pem ec2-user@&lt;EC2_PUBLIC_IP&gt;</code></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>Install Node.js 18</strong>
+          <p><code>curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash - && sudo yum install -y nodejs</code></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>Copy project to EC2</strong>
+          <p><code>scp -i key.pem -r ./student-feedback ec2-user@&lt;IP&gt;:~/app</code></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>Set environment variables</strong>
+          <p>Copy <code>.env.example</code> → <code>.env</code> and fill in the RDS endpoint + S3 bucket from CloudFormation Outputs.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>Install & start with PM2</strong>
+          <p><code>npm install && sudo npm i -g pm2 && pm2 start index.js && pm2 startup</code></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <strong>Visit in browser</strong>
+          <p>Open <code>http://&lt;EC2_PUBLIC_IP&gt;:3000</code> — the table is auto-created on first start.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- ── TOAST ─────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Star Rating ─────────────────────────────────────────
+  let selectedRating = 0;
+  const labels = ['','Terrible','Poor','Okay','Good','Excellent'];
+
+  document.querySelectorAll('.star').forEach(star => {
+    star.addEventListener('mouseenter', () => {
+      const v = +star.dataset.v;
+      document.querySelectorAll('.star').forEach(s => s.classList.toggle('lit', +s.dataset.v <= v));
+    });
+    star.addEventListener('mouseleave', () => {
+      document.querySelectorAll('.star').forEach(s => s.classList.toggle('lit', +s.dataset.v <= selectedRating));
+    });
+    star.addEventListener('click', () => {
+      selectedRating = +star.dataset.v;
+      document.getElementById('f-rating').value = selectedRating;
+      document.getElementById('ratingLabel').textContent = labels[selectedRating];
+      document.querySelectorAll('.star').forEach(s => s.classList.toggle('lit', +s.dataset.v <= selectedRating));
+    });
+  });
+
+  // ── Toast ───────────────────────────────────────────────
+  function showToast(msg, type='info') {
+    const t = document.getElementById('toast');
+    const icons = { success:'✓', error:'✕', info:'→' };
+    t.innerHTML = `<span>${icons[type]}</span> ${msg}`;
+    t.className = `toast ${type} show`;
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.className = 'toast', 3400);
+  }
+
+  // ── Submit Feedback ─────────────────────────────────────
+  async function submitFeedback() {
+    const name    = document.getElementById('f-name').value.trim();
+    const email   = document.getElementById('f-email').value.trim();
+    const course  = document.getElementById('f-course').value;
+    const rating  = document.getElementById('f-rating').value;
+    const comments = document.getElementById('f-comments').value.trim();
+
+    if (!name || !email || !course || !rating) {
+      showToast('Please fill in all required fields and select a rating.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+    try {
+      const res  = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, course, rating: +rating, comments })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server error');
+      showToast(`Saved to RDS! Row ID: ${data.id}`, 'success');
+      // Reset form
+      ['f-name','f-email','f-comments'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-course').value = '';
+      document.getElementById('f-rating').value = '';
+      document.getElementById('ratingLabel').textContent = 'Not rated';
+      selectedRating = 0;
+      document.querySelectorAll('.star').forEach(s => s.classList.remove('lit'));
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Save to RDS</span>';
+    }
+  }
+
+  // ── Load Table ──────────────────────────────────────────
+  async function loadFeedback() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><span class="spinner"></span> Loading from RDS…</td></tr>';
+    try {
+      const res  = await fetch('/api/feedback');
+      const data = await res.json();
+      if (!data.data.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No records yet — submit one above!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.data.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${esc(r.name)}</td>
+          <td>${esc(r.course)}</td>
+          <td><span class="badge badge-${r.rating}">${'★'.repeat(r.rating)}</span></td>
+          <td>${esc(r.comments || '—')}</td>
+          <td>${new Date(r.submitted_at).toLocaleDateString()}</td>
+        </tr>`).join('');
+      showToast(`Loaded ${data.count} rows from RDS`, 'success');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Error: ${err.message}</td></tr>`;
+      showToast(err.message, 'error');
+    }
+  }
+
+  // ── Export to S3 ────────────────────────────────────────
+  async function exportData() {
+    const btn = document.getElementById('btnExport');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Exporting…';
+    const box = document.getElementById('exportResult');
+    box.classList.remove('show');
+    try {
+      const res  = await fetch('/api/export', { method: 'POST' });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || data.error);
+      document.getElementById('exp-status').textContent = '✓ Upload successful';
+      document.getElementById('exp-rows').textContent   = data.rowCount + ' rows';
+      document.getElementById('exp-uri').textContent    = data.s3Uri;
+      box.classList.add('show');
+      showToast(`Exported ${data.rowCount} rows to S3!`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '↑ Export to S3';
+    }
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
